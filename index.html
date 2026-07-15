@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Tierlist</title>
+
+        <style>
+            #tierlist {
+                background-color: #222;
+                width: 95vw;
+                margin-left: 0;
+            }
+            .tier {
+                border: 1px solid black;
+                display: flex;
+            }
+            .tierlabel {
+                width: 120px;
+                aspect-ratio: 1 / 1;
+                text-align: center;
+            }
+
+            #imageLib {
+                background-color: #222;
+                display: flex;
+            }
+            .objectImgL {
+                width: 120px;
+                aspect-ratio: 1 / 1;
+                text-align: center;
+                padding: 0;
+                user-select: none;
+                -webkit-user-drag: none;
+
+                background-repeat: no-repeat;
+                background-position: center center;
+                background-size: cover;
+            }
+            .dragged {
+                position: absolute;
+                z-index: 99;
+                cursor: grabbing;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Offline Tierlist Editor / Viewer</h1>
+        <p>I made this because i didnt want to make a account🤣, so this is another cool option. Made by cyralli</p>
+        <p>I was also needing to put something into my github soo yeah dude</p>
+
+        <div id="tierlist">
+            <div class="tier">
+                <input class="tierlabel" style="background-color: #ff7777" value="S">
+            </div>
+            <div class="tier">
+                <input class="tierlabel" style="background-color: #ffab77" value="A">
+            </div>
+            <div class="tier">
+                <input class="tierlabel" style="background-color: #ffeb77" value="B">
+            </div>
+            <div class="tier">
+                <input class="tierlabel" style="background-color: #90ff77" value="C">
+            </div>
+            <div class="tier">
+                <input class="tierlabel" style="background-color: #77e8ff" value="D">
+            </div>
+            <div class="tier">
+                <input class="tierlabel" style="background-color: #7779ff" value="E">
+            </div>
+            <div class="tier">
+                <input class="tierlabel" style="background-color: #d677ff" value="F">
+            </div>
+        </div>
+
+        <br>
+        <h2>Image Library</h2>
+        <!-- Library div is here -->
+        <div id="imageLib"></div>
+
+        Import a library (this will overwrite the current library): <input id="import" type="file"></input>
+        <br>
+        Export too! <button id="export" onclick="exportLibrary()">Export as .tier</button>
+
+        <br>
+        <h1>Insert your images here</h1>
+        <input type="file" class="imginput" accept="image/png, image/jpeg, image/webp">
+        <br>
+        <input placeholder="URL (better choice)" class="imginput">
+        <br>
+        <img src="" id="imgout">
+        <br><br>
+        <button id="submit2Lib">Submit</button>
+
+        <script>
+            const imgInput = document.querySelectorAll(".imginput");
+            const imgOutput = document.getElementById("imgout")
+
+            // local image reciever
+            let imageToBeSent = {source: ""};
+            imgInput.forEach((elem) => {
+                elem.addEventListener("change", function(event) {
+                    if (elem.type == "text") {
+                        imageToBeSent.source = elem.value;
+                        imgOutput.src = elem.value;
+                        return;
+                    }
+
+                    const file = event.target.files[0];
+                    
+                    if (file.type && !file.type.startsWith('image/')) {
+                        console.log("Not a image.");
+                        return; // its not a image, so dont put it
+                    }
+
+                    const reader = new FileReader();
+                    reader.addEventListener('load', (event) => {
+                        imageToBeSent.source = event.target.result;
+                        imgOutput.src = event.target.result;
+                    });
+                    reader.readAsDataURL(file);
+                });
+            });
+
+            // submit to image library button and dragging the images functions
+
+            const libraImg = document.getElementById("imageLib");
+
+            document.getElementById("submit2Lib") // the button
+            .addEventListener("click", function(event) {
+                if (imageToBeSent.source != "") {
+                    const elem = document.createElement("button")
+                    const elemInDoc = libraImg.appendChild(elem);
+
+                    elemInDoc.classList.add("objectImgL");
+                    elemInDoc.style.backgroundImage = "url(" + imageToBeSent.source + ")"
+                    
+                    // ---------------------- now lets do the tierlist part! -----------------------
+                    // we will add the event listeners to the buttons
+
+                    elemInDoc.addEventListener("mousedown", function(e) {
+                        const onMove = (event) => onMouseDrag(event, elemInDoc); 
+
+                        document.addEventListener("mousemove", onMove);
+                        document.addEventListener("mouseup", (event) => {
+
+                            elemInDoc.classList.remove("dragged")
+                            document.removeEventListener("mousemove", onMove);
+
+                            // we look for what element is in our cursor
+                            elemInDoc.style.display = "none";
+
+                            let dropTarget = document.elementFromPoint(event.clientX, event.clientY);
+
+                            elemInDoc.style.display = "block";
+                            elemInDoc.style.left = '';
+                            elemInDoc.style.top = '';
+
+                            // so if we got a element in dropTarget
+                            if (dropTarget) {
+                                // then check if we dropped it inside a tier
+                                const tier = dropTarget.closest('.tier');
+                                const library = dropTarget.closest('#imageLib');
+
+                                if (tier) {
+                                    tier.appendChild(elemInDoc);
+                                } else {
+                                    // if its dropped anywhere that isnt the tierlist then just go back
+                                    libraImg.appendChild(elemInDoc);
+                                }
+                            }
+                        }, { once: true });
+                    })
+                }
+            });
+
+            function onMouseDrag(event, element) {
+                element.classList.add("dragged");
+
+                let leftValue = parseInt(window.getComputedStyle(element).left);
+                let topValue = parseInt(window.getComputedStyle(element).top);
+                element.style.left = `${event.clientX + window.scrollX - 45}px`;
+                element.style.top = `${event.clientY + window.scrollY - 45}px`;
+            }
+        
+            // import and export to image library
+
+            function exportLibrary() {
+                const images = document.querySelectorAll(".objectImgL");
+
+                let writeto = [];
+                images.forEach(button => {
+                    const buttonImg = button.style.backgroundImage;
+                    const noCSSstring = buttonImg.replace(/^url\(['"]?|['"]?\)$/g, "");
+                    writeto.push(noCSSstring);
+                });
+
+                try {
+                    const jsonString = JSON.stringify(writeto);
+
+                    const blob = new Blob([jsonString]);
+
+                    const link = document.createElement("a");
+                    link.href = URL.createObjectURL(blob);
+                    link.download = "mytierlist.tier";
+
+                    // Append link to body, trigger click, then remove
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    // Release memory
+                    URL.revokeObjectURL(link.href);
+                } catch (error) {
+                    console.error("Error exporting JSON:", error);
+                }
+            }
+
+            function importLibrary(event) {
+                const file = event.target.files[0];
+
+                if (file.type && !file.name.endsWith(".tier")) {
+                    console.log("Not a tierlist file.");
+                    return; // its not a image, so dont put it
+                }
+
+                const reader = new FileReader();
+                reader.addEventListener('load', (event) => {
+                    // if it loads then we put it to our document!
+                    
+                    // first we remove the tierlist that was before
+                    libraImg.replaceChildren();
+
+                    const importedData = JSON.parse(event.target.result);
+                    importedData.forEach(element => {
+                        
+                        const elem = document.createElement("button")
+                        const elemInDoc = libraImg.appendChild(elem);
+
+                        elemInDoc.classList.add("objectImgL");
+                        elemInDoc.style.backgroundImage = "url(" + element + ")"
+                        
+                    });
+                });
+                reader.readAsText(file);
+            }
+
+            document.getElementById("import").addEventListener("change", importLibrary);
+        </script>
+    </body>
+</html>
